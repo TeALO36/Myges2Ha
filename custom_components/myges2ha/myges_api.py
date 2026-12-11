@@ -75,21 +75,29 @@ class MyGesAPI:
             if not success:
                 raise Exception("Authentication failed")
 
-        headers = {
-            "Authorization": f"{self.token_type} {self.access_token}",
-            "Accept": "application/json",
-        }
-
         start_ts = int(start_date.timestamp() * 1000)
         end_ts = int(end_date.timestamp() * 1000)
 
         url = f"https://api.kordis.fr/me/agenda?start={start_ts}&end={end_ts}"
 
-        try:
-            async with self.session.get(url, headers=headers) as response:
-                response.raise_for_status()
-                data = await response.json()
-                return data.get("result", [])
-        except Exception as e:
-            _LOGGER.error(f"Failed to fetch MyGES agenda: {e}")
-            raise
+        # Le jeton Kordis expire : sur un 401 on se reconnecte (identifiants
+        # deja stockes par Home Assistant) puis on rejoue la requete une fois.
+        for attempt in (1, 2):
+            headers = {
+                "Authorization": f"{self.token_type} {self.access_token}",
+                "Accept": "application/json",
+            }
+            try:
+                async with self.session.get(url, headers=headers) as response:
+                    if response.status == 401 and attempt == 1:
+                        _LOGGER.info("MyGES token expired, re-authenticating")
+                        self.access_token = None
+                        if not await self.login():
+                            raise Exception("Re-authentication failed")
+                        continue
+                    response.raise_for_status()
+                    data = await response.json()
+                    return data.get("result", [])
+            except Exception as e:
+                _LOGGER.error(f"Failed to fetch MyGES agenda: {e}")
+                raise
