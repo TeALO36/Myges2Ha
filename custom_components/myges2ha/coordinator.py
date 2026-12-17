@@ -109,7 +109,7 @@ class MyGesDataUpdateCoordinator(DataUpdateCoordinator):
                 )
 
                 # Prepare description and location
-                rooms = [room.get("name") for room in ges_evt.get("rooms", [])]
+                rooms = [room.get("name") for room in ges_evt.get("rooms") or []]
                 location = ", ".join(rooms) if rooms else ""
 
                 teacher = ges_evt.get("teacher", "")

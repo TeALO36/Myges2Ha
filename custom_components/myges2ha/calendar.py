@@ -79,7 +79,7 @@ class MyGesCalendarEntity(
         summary = evt_data.get("name", "Cours")
         if getattr(self.coordinator, "event_prefix", ""):
             summary = f"{self.coordinator.event_prefix} : {summary}"
-        rooms = [room.get("name") for room in evt_data.get("rooms", [])]
+        rooms = [room.get("name") for room in evt_data.get("rooms") or []]
         location = ", ".join(rooms) if rooms else ""
         desc = (
             f"Professeur: {evt_data.get('teacher', '')}\n"
@@ -135,7 +135,7 @@ class MyGesCalendarEntity(
                 summary = evt.get("name", "Cours")
                 if getattr(self.coordinator, "event_prefix", ""):
                     summary = f"{self.coordinator.event_prefix} : {summary}"
-                rooms = [room.get("name") for room in evt.get("rooms", [])]
+                rooms = [room.get("name") for room in evt.get("rooms") or []]
                 location = ", ".join(rooms) if rooms else ""
                 desc = (
                     f"Professeur: {evt.get('teacher', '')}\n"
