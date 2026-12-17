@@ -12,7 +12,7 @@ from homeassistant.helpers.update_coordinator import (
 from homeassistant.components.calendar import DOMAIN as CALENDAR_DOMAIN
 from homeassistant.util import dt as dt_util
 
-from .const import DOMAIN, UPDATE_INTERVAL, SYNC_DAYS
+from .const import DOMAIN, UPDATE_INTERVAL, SYNC_DAYS, SYNC_PAST_DAYS
 from .myges_api import MyGesAPI
 
 _LOGGER = logging.getLogger(__name__)
@@ -42,7 +42,8 @@ class MyGesDataUpdateCoordinator(DataUpdateCoordinator):
             start_date = datetime.now()
             end_date = start_date + timedelta(days=SYNC_DAYS)
 
-            myges_events = await self.api.get_agenda(start_date, end_date)
+            past_start = start_date - timedelta(days=SYNC_PAST_DAYS)
+            myges_events = await self.api.get_agenda(past_start, end_date)
             _LOGGER.debug(f"Fetched {len(myges_events)} events from MyGES")
 
             # Store the events for the local calendar entity
@@ -51,7 +52,12 @@ class MyGesDataUpdateCoordinator(DataUpdateCoordinator):
             # 2. Sync to target calendar in the background
             self.hass.async_create_task(
                 self._sync_to_target_calendar(
-                    myges_events, start_date, end_date
+                    [
+                        e for e in myges_events
+                        if (e.get("end_date") or 0) >= start_date.timestamp() * 1000
+                    ],
+                    start_date,
+                    end_date
                 )
             )
 
