@@ -13,6 +13,7 @@ from homeassistant.components.calendar import DOMAIN as CALENDAR_DOMAIN
 from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN, UPDATE_INTERVAL, SYNC_DAYS, SYNC_PAST_DAYS
+from .helpers import build_summary
 from .myges_api import MyGesAPI
 
 _LOGGER = logging.getLogger(__name__)
@@ -96,9 +97,7 @@ class MyGesDataUpdateCoordinator(DataUpdateCoordinator):
 
             # Map MyGES event to HA event fields
             for ges_evt in myges_events:
-                summary = ges_evt.get("name", "Cours MyGES")
-                if self.event_prefix:
-                    summary = f"{self.event_prefix} : {summary}"
+                summary = build_summary(ges_evt, "Cours MyGES", self.event_prefix)
 
                 # Convert timestamps from milliseconds
                 start_ts = ges_evt.get("start_date")
