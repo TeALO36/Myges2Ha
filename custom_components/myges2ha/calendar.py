@@ -11,6 +11,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN, CONF_USERNAME
+from .helpers import build_summary
 from .coordinator import MyGesDataUpdateCoordinator
 
 _LOGGER = logging.getLogger(__name__)
@@ -76,9 +77,9 @@ class MyGesCalendarEntity(
         next_evt = upcoming_events[0]
         evt_data = next_evt["event"]
 
-        summary = evt_data.get("name", "Cours")
-        if getattr(self.coordinator, "event_prefix", ""):
-            summary = f"{self.coordinator.event_prefix} : {summary}"
+        summary = build_summary(
+            evt_data, "Cours", getattr(self.coordinator, "event_prefix", "")
+        )
         rooms = [room.get("name") for room in evt_data.get("rooms") or []]
         location = ", ".join(rooms) if rooms else ""
         desc = (
@@ -132,9 +133,9 @@ class MyGesCalendarEntity(
 
             # Check if event overlaps with the requested range
             if evt_start < end_date and evt_end > start_date:
-                summary = evt.get("name", "Cours")
-                if getattr(self.coordinator, "event_prefix", ""):
-                    summary = f"{self.coordinator.event_prefix} : {summary}"
+                summary = build_summary(
+                    evt, "Cours", getattr(self.coordinator, "event_prefix", "")
+                )
                 rooms = [room.get("name") for room in evt.get("rooms") or []]
                 location = ", ".join(rooms) if rooms else ""
                 desc = (
